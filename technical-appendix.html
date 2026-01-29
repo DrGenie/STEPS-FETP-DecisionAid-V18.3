@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEPS Technical Appendix</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; line-height: 1.45; margin: 0; padding: 24px; color: #1f2937; }
+    h1, h2, h3 { line-height: 1.2; margin: 0 0 10px 0; }
+    h1 { font-size: 1.9rem; }
+    h2 { font-size: 1.3rem; margin-top: 26px; }
+    h3 { font-size: 1.05rem; margin-top: 18px; }
+    p { margin: 10px 0; }
+    .note { background: #f8fafc; border: 1px solid #e5e7eb; padding: 12px 14px; border-radius: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 0.95em; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px 10px; vertical-align: top; }
+    th { background: #f3f4f6; text-align: left; }
+    ul { margin: 8px 0 8px 18px; }
+    a { color: #0b5cab; }
+  </style>
+</head>
+<body>
+  <h1>STEPS technical appendix</h1>
+
+  <p class="note">
+    This appendix documents the logic used in the STEPS decision aid (Scalable Training Estimation and Planning System for FETP India).
+    It is written for senior policy users and analysts: it explains what each module calculates, the assumptions behind the calculations,
+    and how to interpret outputs for planning and policy briefs.
+  </p>
+
+  <h2>1. What STEPS is doing</h2>
+  <p>
+    STEPS is a planning and decision aid. It compares a <strong>baseline (business as usual)</strong> against a <strong>current configuration</strong>
+    and any <strong>saved scenarios</strong>. It translates programme inputs (cohorts, trainees, completion, mentorship intensity, delivery mode,
+    response time, costs) into comparable outputs for feasibility, scale, and indicative cost–benefit reporting.
+  </p>
+  <p>
+    The tool is intentionally simplified. It is designed to support structured conversations about scale-up pathways, mentor and hub constraints,
+    and the pace at which workforce gaps can plausibly close. It is not a substitute for a detailed workforce model or budget submission.
+  </p>
+
+  <h2>2. Core calculations</h2>
+
+  <h3>2.1 Graduates and effective workforce (retention)</h3>
+  <p>
+    For each tier, STEPS calculates expected graduates per year using:
+  </p>
+  <p class="mono">
+    Graduates (annual) = Cohorts × Trainees per cohort × Completion rate
+  </p>
+  <p>
+    If the retention setting is enabled, STEPS also reports <em>effective workforce retained</em> as:
+  </p>
+  <p class="mono">
+    Effective graduates retained = Graduates × (Retained in system % / 100)
+  </p>
+  <p>
+    The retention multiplier is designed to reflect that not all graduates remain available for surveillance and response roles (e.g., movement to other sectors,
+    transfers to non-deployment roles, or international migration).
+  </p>
+
+  <h3>2.2 Capacity feasibility (mentors and hubs)</h3>
+  <p>
+    Mentorship intensity is treated as a capacity constraint in two ways:
+  </p>
+  <ul>
+    <li><strong>Mentor ratio:</strong> the number of trainees per mentor differs by intensity (low, medium, high).</li>
+    <li><strong>Hub/site capacity:</strong> training sites (hubs) determine how many cohorts can run in parallel.</li>
+  </ul>
+  <p>
+    In reporting, scenarios that exceed available mentors or hubs are flagged as requiring staged expansion (e.g., mentor pipeline investments or additional hubs).
+  </p>
+
+  <h3>2.3 Perceived programme value and endorsement</h3>
+  <p>
+    The tool combines an endorsement rate and an indicative “perceived programme value” parameter (per trainee per month) to summarise perceived value by cohort.
+    This is intended as a decision aid metric rather than a market valuation.
+  </p>
+
+  <h3>2.4 Costs</h3>
+  <p>
+    Costs are computed from the user-input cost per trainee per month and training duration assumptions by tier:
+  </p>
+  <ul>
+    <li>Frontline: 4 months</li>
+    <li>Intermediate: 12 months</li>
+    <li>Advanced: 24 months</li>
+  </ul>
+  <p class="mono">
+    Cohort cost = Trainees × Cost per trainee per month × Duration (months)
+  </p>
+
+  <h2>3. IHR benchmark forecast module</h2>
+  <p>
+    The IHR benchmark forecast is a simple simulation for planning. It projects the combined Intermediate + Advanced stock and compares it to a benchmark target.
+    A commonly used benchmark in field epidemiology planning is <strong>1 trained field epidemiologist per 200,000 population</strong>. The CDC India country profile
+    has also reported that India needs to train <strong>over 7,000 epidemiologists</strong> to meet IHR-related targets.
+  </p>
+
+  <div class="note">
+    <p><strong>Key references used for this framing</strong></p>
+    <ul>
+      <li>CDC Global Health – India country profile: https://www.cdc.gov/globalhealth/countries/india/default.htm</li>
+      <li>Global Field Epidemiology Roadmap (2018): https://www.tephinet.org/sites/default/files/content/attachment/2018-11-05/global_field_epidemiology_roadmap_0.pdf</li>
+    </ul>
+  </div>
+
+  <h3>3.1 Simulation logic (high level)</h3>
+  <p>
+    Each year, the model:
+  </p>
+  <ul>
+    <li>Generates Intermediate graduates based on sites × annual fellows per site.</li>
+    <li>Generates Advanced graduates based on sites × cohort size, with a two-year cycle (one graduating cohort every two years per site).</li>
+    <li>Updates mentors based on a user-set share of Advanced graduates becoming mentors the following year.</li>
+    <li>Applies a simplified annual attrition rate to stocks (graduates and mentors).</li>
+    <li>Computes the benchmark target as Population / Benchmark (e.g., 1 per 200,000).</li>
+    <li>Reports the annual gap: Target − (Intermediate + Advanced retained stock).</li>
+  </ul>
+
+  <h3>3.2 Sensitivity bands</h3>
+  <p>
+    To support policymaker discussions, the module also runs simple “min” and “max” pathways by varying:
+    cohort capacity (Intermediate fellows per site), mentor conversion (% Advanced → mentors), and attrition (%).
+    The shaded band in the chart is not statistical uncertainty; it is an <em>assumption range</em>.
+  </p>
+
+  <h2>4. Worked examples</h2>
+
+  <h3>Example A: baseline graduates</h3>
+  <p>
+    Suppose the baseline Advanced tier is set to 14 cohorts with 10 trainees per cohort and a completion rate of 75%.
+    Expected graduates are:
+  </p>
+  <p class="mono">
+    14 × 10 × 0.75 = 105 graduates (per year)
+  </p>
+  <p>
+    If “retained in the system” is 90%, the effective retained graduates are:
+  </p>
+  <p class="mono">
+    105 × 0.90 = 94.5 ≈ 95 retained graduates (per year)
+  </p>
+
+  <h3>Example B: interpreting the gap to target</h3>
+  <p>
+    If the Planner’s current Intermediate + Advanced stock is 227 and the target stock is 7,350 by 2030,
+    the gap is 7,123. If the time window is 2026–2030 (4 years), the indicative annual need is:
+  </p>
+  <p class="mono">
+    7,123 / 4 = 1,781 (additional I+A per year, approximately)
+  </p>
+  <p class="note">
+    This is an indicative number for planning. It does not account for ramp-up constraints, attrition, or mentor/hub limitations.
+    Use the IHR forecast module and the feasibility constraints to interpret realistic pace and staging.
+  </p>
+
+  <h2>5. Exports and reproducibility</h2>
+  <p>
+    STEPS supports exporting:
+  </p>
+  <ul>
+    <li>A Word policy brief (standard and brief formats) based on current baseline/current/saved scenario values.</li>
+    <li>Top 5 pinned scenarios summary (standard and brief Word formats).</li>
+    <li>Excel exports for saved scenarios and Top 5.</li>
+  </ul>
+  <p>
+    The Word documents include structured sections (baseline summary, scenario table, feasibility constraints, recommendations, implementation notes)
+    and a references section pointing to the benchmark sources above.
+  </p>
+
+  <h2>6. Interpretation and limitations</h2>
+  <p>
+    The tool provides directional evidence for scale-up choices. It is most useful when paired with operational intelligence:
+    hub readiness, mentor rosters, funding and procurement timelines, and state-level implementation capacity.
+    Assumption ranges should be shown explicitly during decision meetings and revised as better data become available.
+  </p>
+
+  <h2>7. References</h2>
+  <ul>
+    <li>Centers for Disease Control and Prevention (CDC). India country profile. https://www.cdc.gov/globalhealth/countries/india/default.htm</li>
+    <li>Global Field Epidemiology Roadmap (2018). https://www.tephinet.org/sites/default/files/content/attachment/2018-11-05/global_field_epidemiology_roadmap_0.pdf</li>
+  </ul>
+</body>
+</html>
